@@ -162,7 +162,7 @@
   <div class="msg">It's time for you to sleep</div>
   <div class="ft" id="coverTitle"></div>
   <div class="fb" id="coverBody"></div>
-  <p class="note">This comes back every minute while the app is open.</p>
+  <p class="note">Breathe in as the sound rises, out as it falls.<br>This comes back every minute while the app is open.</p>
   <button class="ghost" id="closeCover" style="margin-top:24px;padding:12px 40px;font-size:18px">Close</button>
 </div>
 
@@ -444,14 +444,41 @@ function showCover() {
     lastFactAt = Date.now();
   }
   $("cover").classList.add("show");
+  startSleepSound();
 }
+// The soft breathing sound, the same as the Android app's: pink noise swelling for 4 seconds and fading for 6.
+let audioCtx = null, sleepSrc = null;
+function startSleepSound() {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    if (sleepSrc) return;
+    const rate = audioCtx.sampleRate, n = rate * 10, inhale = rate * 4, buf = audioCtx.createBuffer(1, n, rate), d = buf.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0, low = 0, peak = 1e-9;
+    for (let i = 0; i < n; i++) {
+      const w = Math.random() * 2 - 1;
+      b0 = 0.99765 * b0 + w * 0.0990460; b1 = 0.96300 * b1 + w * 0.2965164; b2 = 0.57000 * b2 + w * 1.0526913;
+      low += 0.08 * (b0 + b1 + b2 + w * 0.1848 - low);
+      const breath = i < inhale ? 0.5 - 0.5 * Math.cos(Math.PI * i / inhale) : 0.5 + 0.5 * Math.cos(Math.PI * (i - inhale) / (n - inhale));
+      d[i] = low * (0.15 + 0.85 * breath); peak = Math.max(peak, Math.abs(d[i]));
+    }
+    for (let i = 0; i < n; i++) d[i] = d[i] / peak * 0.85;
+    const gain = audioCtx.createGain(); gain.gain.value = 0.45;
+    sleepSrc = audioCtx.createBufferSource(); sleepSrc.buffer = buf; sleepSrc.loop = true;
+    sleepSrc.connect(gain); gain.connect(audioCtx.destination); sleepSrc.start();
+  } catch (e) {}
+}
+function stopSleepSound() { if (sleepSrc) { try { sleepSrc.stop(); } catch (e) {} sleepSrc = null; } }
+// Phones only allow sound after a tap: a tap on the sleep screen starts it if it could not start by itself.
+$("cover").addEventListener("pointerdown", e => { if (e.target.id !== "closeCover") startSleepSound(); });
+
 function checkSleep() {
   const now = new Date(), n = now.getHours() * 60 + now.getMinutes(), a = mins(S.sleep.from), b = mins(S.sleep.to);
   const inside = a <= b ? n >= a && n < b : n >= a || n < b;
   if (S.sleep.on && inside && Date.now() >= hiddenUntil) showCover();
-  if (!inside && !$("cover").dataset.preview) $("cover").classList.remove("show");
+  if (!inside && !$("cover").dataset.preview) { $("cover").classList.remove("show"); stopSleepSound(); }
 }
-$("closeCover").onclick = () => { $("cover").classList.remove("show"); delete $("cover").dataset.preview; hiddenUntil = Date.now() + 60000; };
+$("closeCover").onclick = () => { stopSleepSound(); $("cover").classList.remove("show"); delete $("cover").dataset.preview; hiddenUntil = Date.now() + 60000; };
 $("preview").onclick = () => { $("cover").dataset.preview = "1"; $("cover").classList.remove("show"); showCover(); };
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { render(); checkSleep(); } });
 setInterval(checkSleep, 20000);
