@@ -1,6 +1,6 @@
 // Keeps the app working offline: serve saved files first, refresh them from the web when online.
 // Change CACHE whenever a file here changes, so phones pick up the new version.
-const CACHE = "habits-v3";
+const CACHE = "habits-v5";
 const FILES = ["./", "index.html", "science.js", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 // Drop older versions, so an old copy of a page is never served again.

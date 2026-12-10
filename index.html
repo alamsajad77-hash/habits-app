@@ -119,7 +119,7 @@
         <span class="note grow" style="color:#fff">Non-negotiable: warn me when one of its habits is missed 2 days in a row</span></div>
       <div class="row"><button class="btn grow" type="submit">Add title</button><button class="ghost" type="button" id="cancelTitle" style="padding:13px 18px">Cancel</button></div>
     </form>
-    <p class="note">Tick a habit when you have done it today. Each tick is 10 points. Titles are optional; tap a habit's name to move it. A title named Non-negotiable shows a red warning if one of its habits is missed 2 days in a row. Your data stays on this phone.</p>
+    <p class="note">Tick a habit when you have done it today. Each tick is 1 point. Titles are optional; tap a habit's name to move it. A title named Non-negotiable shows a red warning if one of its habits is missed 2 days in a row. Your data stays on this phone.</p>
   </section>
 
   <section id="tab-week" class="hide">
@@ -140,7 +140,7 @@
 
   <section id="tab-sleep" class="hide">
     <h1>Sleep time</h1>
-    <p class="note">Between these times, while this app is open, it shows "It's time for you to sleep" with a calming brain fact, a different one each time. Close it and it comes back in 5 minutes.</p>
+    <p class="note">Between these times, while this app is open, it shows "It's time for you to sleep" with a calming brain fact, a different one each time. Close it and it comes back after 1 minute.</p>
     <div class="card row"><span class="grow" style="font-size:18px">Sleep reminder</span><button class="switch" id="sleepOn" aria-label="Sleep reminder on or off"></button></div>
     <div class="row">
       <label class="grow"><div class="muted">From</div><input type="time" id="from"></label>
@@ -162,7 +162,7 @@
   <div class="msg">It's time for you to sleep</div>
   <div class="ft" id="coverTitle"></div>
   <div class="fb" id="coverBody"></div>
-  <p class="note">This comes back in 5 minutes while the app is open.</p>
+  <p class="note">This comes back every minute while the app is open.</p>
   <button class="ghost" id="closeCover" style="margin-top:24px;padding:12px 40px;font-size:18px">Close</button>
 </div>
 
@@ -177,7 +177,7 @@
 
 <script src="science.js"></script>
 <script>
-const POINTS = 10, WARN = 2;
+const POINTS = 1, WARN = 2;
 const STARTERS = ["Read 10 pages of a book", "Wake up for Fajr", "Walk 30 minutes"];
 // The Android app, built from the same project, with the alarm, the natural voice and the sleep screen over other apps.
 const APK_URL = "https://github.com/alamsajad77-hash/habits-app/releases/latest/download/habits.apk";
@@ -342,7 +342,7 @@ function renderInstall() {
     ? '<div class="install"><b>Cover every app at night</b><div class="note">A web page can only show the sleep screen while it is open. The Android app covers the whole phone between these times.</div>' + getAndroid + '</div>'
     : '<p class="note">An iPhone does not let any web app cover other apps. For the full lock, also use iPhone Settings, Screen Time, Downtime, with the same times.</p>';
   $("alarmHelp").innerHTML = !IS_IOS
-    ? '<div class="install"><b>Alarm with a natural voice</b><div class="note">The Android app rings at your time, even when the phone is locked: your wake-up sound, then a natural voice saying "Good morning, your name. It\'s time to wake up", then three other sounds every 5 minutes until you press Stop.</div>' + getAndroid + '</div>'
+    ? '<div class="install"><b>Alarm with a natural voice</b><div class="note">The Android app rings at your time, even when the phone is locked: your wake-up sound, then a natural human voice saying "Good morning! It\'s time to wake up", then a different sound every 5 minutes until you press Stop.</div>' + getAndroid + '</div>'
     : '<p class="note">An iPhone does not let any web app ring an alarm when it is closed. Set your wake-up alarm in the iPhone Clock app:</p>' +
       '<div class="card"><ol style="margin:0;padding-left:20px;line-height:1.6"><li>Open Clock, then Alarms.</li><li>Tap +, choose the time, set Repeat to every day.</li><li>Tap Sound to choose a calm tone, then Save.</li></ol></div>' +
       '<p class="note">Your habits, score, week and the sleep screen all work here, the same as on Android.</p>';
@@ -431,13 +431,13 @@ $("from").onchange = e => { S.sleep.from = e.target.value || "01:00"; save(); ch
 $("to").onchange = e => { S.sleep.to = e.target.value || "05:00"; save(); checkSleep(); };
 
 // Sleep screen: shows while the app is open inside sleep time, with a new brain fact each time, and comes back
-// 5 minutes after it is closed.
+// 1 minute after it is closed.
 const mins = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
 let hiddenUntil = 0, lastFactAt = 0;
 function showCover() {
   $("coverTime").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   const already = $("cover").classList.contains("show");
-  if (!already || Date.now() - lastFactAt >= 5 * 60000) {
+  if (!already || Date.now() - lastFactAt >= 60000) {
     const f = nextSleepFact();
     $("coverTitle").textContent = f ? f.t : "Put the phone down";
     $("coverBody").textContent = f ? f.b : "Rest now. Your brain does its most important work while you sleep.";
@@ -451,7 +451,7 @@ function checkSleep() {
   if (S.sleep.on && inside && Date.now() >= hiddenUntil) showCover();
   if (!inside && !$("cover").dataset.preview) $("cover").classList.remove("show");
 }
-$("closeCover").onclick = () => { $("cover").classList.remove("show"); delete $("cover").dataset.preview; hiddenUntil = Date.now() + 5 * 60000; };
+$("closeCover").onclick = () => { $("cover").classList.remove("show"); delete $("cover").dataset.preview; hiddenUntil = Date.now() + 60000; };
 $("preview").onclick = () => { $("cover").dataset.preview = "1"; $("cover").classList.remove("show"); showCover(); };
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { render(); checkSleep(); } });
 setInterval(checkSleep, 20000);
