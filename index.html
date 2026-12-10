@@ -91,20 +91,21 @@
   <section id="tab-habits">
     <div class="row"><h1 class="grow">Habits</h1><button class="ghost" id="share">Share app</button></div>
     <div id="install"></div>
-    <div class="note" id="doneLine"></div>
+    <div class="row" style="margin:8px 0"><span class="grow" id="doneLine" style="font-size:17px"></span><button class="btn" id="openAdd" type="button">+ Add habit</button></div>
     <div class="card row">
       <div class="grow"><div class="muted">Today's score</div><div class="note" style="font-size:12px;margin:0">Starts again at midnight</div></div>
       <span class="big" id="todayPts">0</span><span>&nbsp;points</span>
     </div>
     <div id="alerts"></div>
     <div id="habitList"></div>
-    <h2>Add a habit</h2>
-    <div class="chips" id="addTo"></div>
-    <form class="row" id="addForm">
-      <input type="text" id="newHabit" placeholder="New habit, like Read 10 pages" maxlength="40" autocomplete="off">
-      <button class="btn" type="submit">Add</button>
+    <form class="card hide" id="addForm">
+      <div style="font-weight:700;font-size:17px;margin-bottom:8px">Add habit</div>
+      <div class="row"><input type="text" id="newHabit" placeholder="Like Read 10 pages" maxlength="40" autocomplete="off"></div>
+      <div class="note" id="addToLabel">Title (optional)</div>
+      <div class="chips" id="addTo"></div>
+      <div class="row"><button class="btn grow" type="submit">Add</button><button class="ghost" type="button" id="cancelAdd" style="padding:13px 18px">Cancel</button></div>
     </form>
-    <button class="link" id="openTitle" type="button">+ Add a title</button>
+    <button class="ghost" id="openTitle" type="button" style="font-size:14px;padding:6px 12px">+ Add a title</button>
     <form class="card hide" id="titleForm">
       <div style="font-weight:700;font-size:17px;margin-bottom:8px">New title</div>
       <div class="row"><input type="text" id="titleName" placeholder="Like Daily habits" maxlength="30" autocomplete="off"></div>
@@ -118,7 +119,7 @@
         <span class="note grow" style="color:#fff">Non-negotiable: warn me when one of its habits is missed 2 days in a row</span></div>
       <div class="row"><button class="btn grow" type="submit">Add title</button><button class="ghost" type="button" id="cancelTitle" style="padding:13px 18px">Cancel</button></div>
     </form>
-    <p class="note">Tick a habit when you have done it today. Each tick is 10 points. Titles are optional: tap a habit's name to put it under one. A Non-negotiable title warns you when one of its habits is missed 2 days in a row. Your data stays on this phone.</p>
+    <p class="note">Tick a habit when you have done it today. Each tick is 10 points. Titles are optional; tap a habit's name to move it. A title named Non-negotiable shows a red warning if one of its habits is missed 2 days in a row. Your data stays on this phone.</p>
   </section>
 
   <section id="tab-week" class="hide">
@@ -258,8 +259,7 @@ function habitCard(h, strict) {
     '<span class="' + (n ? "gold" : "muted") + '">' + n + (n === 1 ? " day" : " days") + '</span>' +
     '<button class="x" data-del="' + h.id + '" aria-label="Delete">✕</button></div>' +
     '<div class="days">' + boxes + '</div>' +
-    (warn ? '<div class="red">Missed ' + missed + ' days in a row. Do it today.</div>'
-      : strict && missed === 1 ? '<div class="amber">Missed yesterday. Do it today so it does not become 2 days.</div>' : "") +
+    (warn ? '<div class="red">Missed ' + missed + ' days in a row. Do it today.</div>' : "") +
     '</div>';
 }
 
@@ -280,10 +280,11 @@ function renderHabits() {
     html += '<div class="group"><div class="grow"><div class="gname">' + esc(g.name) + '</div>' +
       (g.strict ? '<div class="gnote">Non-negotiable: warns after 2 missed days</div>' : "") + '</div>' +
       '<button class="x" data-delgroup="' + g.id + '" aria-label="Delete title">✕</button></div>' +
-      (inside.length ? inside.map(h => habitCard(h, g.strict)).join("") : '<div class="note">No habits here yet. Choose "' + esc(g.name) + '" below, then add one.</div>');
+      (inside.length ? inside.map(h => habitCard(h, g.strict)).join("") : '<div class="note">No habits here yet. Tap + Add habit and choose this title.</div>');
   });
   $("habitList").innerHTML = html;
   if (!ids.includes(addTo)) addTo = 0;
+  $("addToLabel").classList.toggle("hide", !S.groups.length);
   $("addTo").innerHTML = S.groups.length ? [{ id: 0, name: "No title" }].concat(S.groups)
     .map(g => '<button type="button" class="chip' + (addTo === g.id ? " on" : "") + '" data-addto="' + g.id + '">' + esc(g.name) + '</button>').join("") : "";
 }
@@ -337,10 +338,10 @@ function renderInstall() {
     html = '<div class="install">' + html + '<button class="link" id="hideInstall" type="button">Not now</button></div>';
   }
   $("install").innerHTML = html;
-  $("sleepHelp").innerHTML = IS_ANDROID
+  $("sleepHelp").innerHTML = !IS_IOS
     ? '<div class="install"><b>Cover every app at night</b><div class="note">A web page can only show the sleep screen while it is open. The Android app covers the whole phone between these times.</div>' + getAndroid + '</div>'
     : '<p class="note">An iPhone does not let any web app cover other apps. For the full lock, also use iPhone Settings, Screen Time, Downtime, with the same times.</p>';
-  $("alarmHelp").innerHTML = IS_ANDROID
+  $("alarmHelp").innerHTML = !IS_IOS
     ? '<div class="install"><b>Alarm with a natural voice</b><div class="note">The Android app rings at your time, even when the phone is locked: your wake-up sound, then a natural voice saying "Good morning, your name. It\'s time to wake up", then three other sounds every 5 minutes until you press Stop.</div>' + getAndroid + '</div>'
     : '<p class="note">An iPhone does not let any web app ring an alarm when it is closed. Set your wake-up alarm in the iPhone Clock app:</p>' +
       '<div class="card"><ol style="margin:0;padding-left:20px;line-height:1.6"><li>Open Clock, then Alarms.</li><li>Tap +, choose the time, set Repeat to every day.</li><li>Tap Sound to choose a calm tone, then Save.</li></ol></div>' +
@@ -405,8 +406,10 @@ $("addForm").addEventListener("submit", e => {
   const name = $("newHabit").value.trim();
   if (!name) return;
   S.habits.push({ id: S.nextId++, name, created: key(new Date()), done: [], group: addTo });
-  $("newHabit").value = ""; save(); render();
+  $("newHabit").value = ""; $("addForm").classList.add("hide"); save(); render();
 });
+$("openAdd").onclick = () => { $("addForm").classList.remove("hide"); $("newHabit").focus(); $("addForm").scrollIntoView({ block: "center" }); };
+$("cancelAdd").onclick = () => $("addForm").classList.add("hide");
 $("openTitle").onclick = () => { $("titleForm").classList.remove("hide"); $("openTitle").classList.add("hide"); $("titleName").focus(); };
 $("cancelTitle").onclick = () => { $("titleForm").classList.add("hide"); $("openTitle").classList.remove("hide"); };
 $("titleStrict").onclick = () => $("titleStrict").classList.toggle("on");
@@ -416,7 +419,7 @@ $("titleForm").addEventListener("submit", e => {
   const name = $("titleName").value.trim();
   if (!name) return;
   const g = { id: S.nextId++, name, strict: $("titleStrict").classList.contains("on") };
-  S.groups.push(g); addTo = g.id;
+  S.groups.push(g);
   $("titleName").value = ""; $("titleStrict").classList.remove("on");
   $("titleForm").classList.add("hide"); $("openTitle").classList.remove("hide");
   save(); render();
