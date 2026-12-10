@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F1720">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Habits">
+<meta name="description" content="Daily habits, a sleep reminder and a wake-up alarm. Free, no account. For iPhone and Android.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Habits</title>
+<style>
+  :root { --night:#0F1720; --navy:#1B263B; --gold:#F4D35E; --muted:#AAB4C3; --white:#fff; --red:#E5484D; --amber:#F5A524; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; background:var(--night); color:var(--white); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+  body { padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+  main { max-width:560px; margin:0 auto; padding:16px 16px 96px; }
+  h1 { font-size:28px; margin:8px 0 4px; }
+  h2 { font-size:18px; margin:20px 0 8px; }
+  .note { color:var(--muted); font-size:14px; line-height:1.45; margin:6px 0; }
+  .card { background:var(--navy); border:2px solid var(--navy); border-radius:12px; padding:12px; margin:10px 0; }
+  .card.warn { border-color:var(--red); }
+  .row { display:flex; align-items:center; gap:10px; }
+  .grow { flex:1; min-width:0; }
+  .big { font-size:40px; font-weight:700; color:var(--gold); }
+  .gold { color:var(--gold); }
+  .muted { color:var(--muted); }
+  .red { color:var(--red); font-weight:700; font-size:14px; margin-top:8px; }
+  .amber { color:var(--amber); font-size:13px; margin-top:8px; }
+  button { font:inherit; cursor:pointer; border-radius:12px; }
+  .btn { background:var(--gold); color:var(--navy); border:0; font-weight:700; padding:13px 20px; font-size:16px; text-decoration:none; display:inline-block; text-align:center; }
+  .ghost { background:transparent; color:var(--gold); border:1px solid var(--gold); font-weight:700; padding:8px 14px; }
+  .link { background:none; border:0; color:var(--gold); font-weight:700; font-size:16px; padding:8px 0; }
+  .x { background:none; border:0; color:var(--muted); font-size:20px; padding:4px 8px; }
+  .tick { width:36px; height:36px; flex:none; border:2px solid var(--gold); border-radius:8px; background:transparent; color:var(--navy); font-size:22px; font-weight:700; }
+  .tick.on { background:var(--gold); }
+  .days { display:flex; gap:6px; margin-top:10px; }
+  .days i { width:22px; height:22px; border:1px solid var(--gold); border-radius:5px; display:block; }
+  .days i.on { background:var(--gold); }
+  .name { font-size:17px; font-weight:700; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
+  .group { display:flex; align-items:center; margin:22px 0 4px; }
+  .group .gname { font-size:20px; font-weight:700; color:var(--gold); }
+  .group .gnote { font-size:12px; color:var(--amber); }
+  .chips { display:flex; gap:8px; overflow-x:auto; padding:2px 0 8px; }
+  .chip { flex:none; background:var(--navy); color:var(--gold); border:1px solid var(--gold); border-radius:20px; padding:8px 14px; font-weight:700; font-size:15px; }
+  .chip.on { background:var(--gold); color:var(--navy); }
+  .alert { background:#3B1219; border:2px solid var(--red); border-radius:12px; padding:14px; margin:10px 0; }
+  .alert .head { font-size:13px; font-weight:700; color:var(--red); }
+  .alert .hname { font-size:18px; font-weight:700; }
+  .alert .ft { font-size:16px; font-weight:700; color:var(--gold); margin-top:8px; }
+  .alert .fb { font-size:14px; line-height:1.45; margin-top:4px; }
+  .sign { flex:none; }
+  .install { background:var(--navy); border:2px solid var(--gold); border-radius:12px; padding:14px; margin:10px 0 14px; }
+  .install b { font-size:17px; }
+  .install ol { margin:8px 0 0; padding-left:20px; color:var(--muted); font-size:14px; line-height:1.5; }
+  input[type=text] { flex:1; min-width:0; font:inherit; font-size:16px; padding:13px; border-radius:12px; border:1px solid var(--gold); background:var(--night); color:var(--white); }
+  input[type=time] { font:inherit; font-size:28px; font-weight:700; color:var(--gold); background:var(--navy); border:1px solid var(--gold); border-radius:12px; padding:10px; width:100%; text-align:center; }
+  .bar { flex:1; height:14px; border-radius:7px; background:var(--night); overflow:hidden; }
+  .bar b { display:block; height:100%; background:var(--gold); border-radius:7px; }
+  .day { cursor:pointer; }
+  .day .lab { width:78px; font-size:15px; }
+  .day .pts { width:44px; text-align:right; font-weight:700; }
+  nav { position:fixed; left:0; right:0; bottom:0; display:flex; background:var(--navy); padding:6px 0 calc(6px + env(safe-area-inset-bottom)); z-index:5; }
+  nav button { flex:1; background:none; border:0; color:var(--muted); font-size:16px; padding:12px 0; }
+  nav button.on { color:var(--gold); font-weight:700; }
+  .switch { width:52px; height:30px; border-radius:15px; background:#3A4556; border:0; position:relative; flex:none; }
+  .switch::after { content:""; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:12px; background:#fff; transition:left .15s; }
+  .switch.on { background:var(--gold); }
+  .switch.on::after { left:25px; background:var(--navy); }
+  #cover { position:fixed; inset:0; background:#0B1220; display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:32px; z-index:10; overflow-y:auto; }
+  #cover.show { display:flex; }
+  #cover .moon { font-size:48px; color:var(--gold); }
+  #cover .time { font-size:56px; font-weight:700; }
+  #cover .msg { font-size:24px; font-weight:700; margin:8px 0; }
+  #cover .ft { font-size:20px; font-weight:700; color:var(--gold); margin-top:22px; }
+  #cover .fb { font-size:17px; line-height:1.5; color:#DDE3EC; max-width:420px; margin:8px 0; }
+  .sheetwrap { position:fixed; inset:0; background:rgba(0,0,0,.6); display:flex; align-items:flex-end; justify-content:center; z-index:8; }
+  .sheet { background:var(--navy); width:100%; max-width:560px; border-radius:16px 16px 0 0; padding:18px 18px calc(18px + env(safe-area-inset-bottom)); }
+  .opt { display:flex; align-items:center; gap:12px; width:100%; background:none; border:0; color:var(--white); font-size:17px; padding:12px 0; text-align:left; }
+  .dot { width:20px; height:20px; border:2px solid var(--gold); border-radius:10px; flex:none; padding:3px; }
+  .dot.on::after { content:""; display:block; width:100%; height:100%; background:var(--gold); border-radius:6px; }
+  .hide { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <section id="tab-habits">
+    <div class="row"><h1 class="grow">Habits</h1><button class="ghost" id="share">Share app</button></div>
+    <div id="install"></div>
+    <div class="note" id="doneLine"></div>
+    <div class="card row">
+      <div class="grow"><div class="muted">Today's score</div><div class="note" style="font-size:12px;margin:0">Starts again at midnight</div></div>
+      <span class="big" id="todayPts">0</span><span>&nbsp;points</span>
+    </div>
+    <div id="alerts"></div>
+    <div id="habitList"></div>
+    <h2>Add a habit</h2>
+    <div class="chips" id="addTo"></div>
+    <form class="row" id="addForm">
+      <input type="text" id="newHabit" placeholder="New habit, like Read 10 pages" maxlength="40" autocomplete="off">
+      <button class="btn" type="submit">Add</button>
+    </form>
+    <button class="link" id="openTitle" type="button">+ Add a title</button>
+    <form class="card hide" id="titleForm">
+      <div style="font-weight:700;font-size:17px;margin-bottom:8px">New title</div>
+      <div class="row"><input type="text" id="titleName" placeholder="Like Daily habits" maxlength="30" autocomplete="off"></div>
+      <div class="note">Or tap one:</div>
+      <div class="chips">
+        <button type="button" class="chip" data-suggest="Daily habits">Daily habits</button>
+        <button type="button" class="chip" data-suggest="New habits">New habits</button>
+        <button type="button" class="chip" data-suggest="Non-negotiable daily">Non-negotiable daily</button>
+      </div>
+      <div class="row" style="margin:6px 0 12px"><button type="button" class="switch" id="titleStrict" aria-label="Non-negotiable"></button>
+        <span class="note grow" style="color:#fff">Non-negotiable: warn me when one of its habits is missed 2 days in a row</span></div>
+      <div class="row"><button class="btn grow" type="submit">Add title</button><button class="ghost" type="button" id="cancelTitle" style="padding:13px 18px">Cancel</button></div>
+    </form>
+    <p class="note">Tick a habit when you have done it today. Each tick is 10 points. Titles are optional: tap a habit's name to put it under one. A Non-negotiable title warns you when one of its habits is missed 2 days in a row. Your data stays on this phone.</p>
+  </section>
+
+  <section id="tab-week" class="hide">
+    <h1>Week</h1>
+    <div class="card row">
+      <div class="grow"><div class="muted">Total score</div><div class="note" style="font-size:12px;margin:0">Every point you have earned</div></div>
+      <span class="big" id="totalPts">0</span><span>&nbsp;points</span>
+    </div>
+    <div class="row" style="margin:12px 0">
+      <button class="x gold" id="prevWeek" style="font-size:32px" aria-label="Last week">‹</button>
+      <div class="grow" style="text-align:center"><div style="font-weight:700;font-size:18px" id="weekName"></div><div class="note" id="weekRange" style="margin:0"></div></div>
+      <button class="x gold" id="nextWeek" style="font-size:32px" aria-label="Next week">›</button>
+    </div>
+    <div class="gold" style="font-weight:700" id="weekTotal"></div>
+    <div id="weekDays"></div>
+    <p class="note">Tap a day to see what you did. A new week starts each Sunday.</p>
+  </section>
+
+  <section id="tab-sleep" class="hide">
+    <h1>Sleep time</h1>
+    <p class="note">Between these times, while this app is open, it shows "It's time for you to sleep" with a calming brain fact, a different one each time. Close it and it comes back in 5 minutes.</p>
+    <div class="card row"><span class="grow" style="font-size:18px">Sleep reminder</span><button class="switch" id="sleepOn" aria-label="Sleep reminder on or off"></button></div>
+    <div class="row">
+      <label class="grow"><div class="muted">From</div><input type="time" id="from"></label>
+      <label class="grow"><div class="muted">To</div><input type="time" id="to"></label>
+    </div>
+    <p><button class="ghost" id="preview">Preview the sleep screen</button></p>
+    <div id="sleepHelp"></div>
+  </section>
+
+  <section id="tab-alarm" class="hide">
+    <h1>Alarm</h1>
+    <div id="alarmHelp"></div>
+  </section>
+</main>
+
+<div id="cover" role="dialog" aria-label="Time to sleep">
+  <div class="moon">☾</div>
+  <div class="time" id="coverTime"></div>
+  <div class="msg">It's time for you to sleep</div>
+  <div class="ft" id="coverTitle"></div>
+  <div class="fb" id="coverBody"></div>
+  <p class="note">This comes back in 5 minutes while the app is open.</p>
+  <button class="ghost" id="closeCover" style="margin-top:24px;padding:12px 40px;font-size:18px">Close</button>
+</div>
+
+<div id="sheet" class="sheetwrap hide"><div class="sheet" id="sheetBody"></div></div>
+
+<nav>
+  <button data-tab="habits" class="on">Habits</button>
+  <button data-tab="week">Week</button>
+  <button data-tab="sleep">Sleep</button>
+  <button data-tab="alarm">Alarm</button>
+</nav>
+
+<script src="science.js"></script>
+<script>
+const POINTS = 10, WARN = 2;
+const STARTERS = ["Read 10 pages of a book", "Wake up for Fajr", "Walk 30 minutes"];
+// The Android app, built from the same project, with the alarm, the natural voice and the sleep screen over other apps.
+const APK_URL = "https://github.com/alamsajad77-hash/habits-app/releases/latest/download/habits.apk";
+const FACTS = window.SCIENCE || { sleep: [], habit: [] };
+const $ = id => document.getElementById(id);
+const key = d => { const z = n => String(n).padStart(2, "0"); return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()); };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const SIGN = '<svg class="sign" viewBox="0 0 24 24" width="24" height="24" role="img" aria-label="Warning"><path d="M12 1.5 23 22H1z" fill="#E5484D"/><rect x="10.8" y="8.5" width="2.4" height="7.5" rx="1" fill="#fff"/><rect x="10.8" y="17.6" width="2.4" height="2.4" rx="1" fill="#fff"/></svg>';
+
+// Which phone: the install card and the Alarm tab say what fits it.
+const UA = navigator.userAgent;
+const IS_ANDROID = /Android/i.test(UA);
+const IS_IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const STANDALONE = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+
+// Everything is kept in this phone's browser storage: no account, no internet.
+function load() {
+  let s; try { s = JSON.parse(localStorage.getItem("habits") || "null"); } catch (e) { s = null; }
+  if (!s) {
+    const today = key(new Date());
+    s = { nextId: 4, habits: STARTERS.map((n, i) => ({ id: i + 1, name: n, created: today, done: [], group: 0 })), past: {},
+          sleep: { on: true, from: "01:00", to: "05:00" } };
+  }
+  s.groups = s.groups || [];
+  s.habits.forEach(h => { h.group = h.group || 0; });
+  return s;
+}
+let S = load();
+const save = () => { try { localStorage.setItem("habits", JSON.stringify(S)); } catch (e) {} };
+save();
+
+const dayPoints = d => { const k = key(d); return S.habits.filter(h => h.done.includes(k)).length * POINTS + (S.past[k] || 0); };
+const totalPoints = () => S.habits.reduce((a, h) => a + h.done.length, 0) * POINTS + Object.values(S.past).reduce((a, b) => a + b, 0);
+const streak = h => { let d = new Date(); if (!h.done.includes(key(d))) d = addDays(d, -1); let n = 0; while (h.done.includes(key(d))) { n++; d = addDays(d, -1); } return n; };
+const isStrictTitle = n => n.toLowerCase().replace(/-/g, " ").replace(/\s+/g, " ").includes("non negotiable");
+const group = id => S.groups.find(g => g.id === id);
+const isStrict = h => !!(group(h.group) || {}).strict;
+
+// Days in a row the habit was missed, counting back from yesterday, never before the day it was added. 0 if done today.
+function missedDays(h, today = new Date()) {
+  if (h.done.includes(key(today))) return 0;
+  let d = addDays(today, -1), n = 0;
+  while (key(d) >= h.created && !h.done.includes(key(d))) { n++; d = addDays(d, -1); }
+  return n;
+}
+// The same fact as the Android app picks: changes each day and differs between habits.
+function habitFact(h) {
+  const list = FACTS.habit; if (!list.length) return null;
+  const t = new Date(), day = Math.floor(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / 86400000);
+  return list[((day + h.id) % list.length + list.length) % list.length];
+}
+// Every sleep message once, in a shuffled order, then a new round that never starts with the last one shown.
+function drawFromBag(bag, size, last) {
+  let b = (bag || []).filter(i => i >= 0 && i < size);
+  if (!b.length) {
+    b = [...Array(size).keys()];
+    for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }
+    if (b.length > 1 && b[0] === last) b.push(b.shift());
+  }
+  return [b[0], b.slice(1)];
+}
+function nextSleepFact() {
+  const list = FACTS.sleep; if (!list.length) return null;
+  const [i, rest] = drawFromBag(S.sleepBag, list.length, S.sleepLast);
+  S.sleepBag = rest; S.sleepLast = i; save();
+  return list[i];
+}
+
+let addTo = 0;
+function habitCard(h, strict) {
+  const today = key(new Date()), on = h.done.includes(today), n = streak(h);
+  const missed = strict ? missedDays(h) : 0, warn = missed >= WARN;
+  const boxes = [6, 5, 4, 3, 2, 1, 0].map(b => '<i class="' + (h.done.includes(key(addDays(new Date(), -b))) ? "on" : "") + '"></i>').join("");
+  return '<div class="card' + (warn ? " warn" : "") + '"><div class="row">' +
+    '<button class="tick ' + (on ? "on" : "") + '" data-tick="' + h.id + '" aria-label="Done today">' + (on ? "✓" : "") + '</button>' +
+    (warn ? SIGN : "") +
+    '<span class="name grow" data-move="' + h.id + '">' + esc(h.name) + '</span>' +
+    '<span class="' + (n ? "gold" : "muted") + '">' + n + (n === 1 ? " day" : " days") + '</span>' +
+    '<button class="x" data-del="' + h.id + '" aria-label="Delete">✕</button></div>' +
+    '<div class="days">' + boxes + '</div>' +
+    (warn ? '<div class="red">Missed ' + missed + ' days in a row. Do it today.</div>'
+      : strict && missed === 1 ? '<div class="amber">Missed yesterday. Do it today so it does not become 2 days.</div>' : "") +
+    '</div>';
+}
+
+function renderHabits() {
+  const today = key(new Date());
+  $("doneLine").textContent = "Today: " + S.habits.filter(h => h.done.includes(today)).length + " of " + S.habits.length + " done";
+  $("todayPts").textContent = dayPoints(new Date());
+  $("alerts").innerHTML = S.habits.filter(h => isStrict(h) && missedDays(h) >= WARN).map(h => {
+    const f = habitFact(h);
+    return '<div class="alert"><div class="row">' + SIGN.replace('width="24" height="24"', 'width="34" height="34"') +
+      '<div class="grow"><div class="head">Non-negotiable missed ' + missedDays(h) + ' days</div><div class="hname">' + esc(h.name) + '</div></div></div>' +
+      (f ? '<div class="ft">' + esc(f.t) + '</div><div class="fb">' + esc(f.b) + '</div>' : "") + '</div>';
+  }).join("");
+  const ids = S.groups.map(g => g.id);
+  let html = S.habits.filter(h => !ids.includes(h.group)).map(h => habitCard(h, false)).join("");
+  S.groups.forEach(g => {
+    const inside = S.habits.filter(h => h.group === g.id);
+    html += '<div class="group"><div class="grow"><div class="gname">' + esc(g.name) + '</div>' +
+      (g.strict ? '<div class="gnote">Non-negotiable: warns after 2 missed days</div>' : "") + '</div>' +
+      '<button class="x" data-delgroup="' + g.id + '" aria-label="Delete title">✕</button></div>' +
+      (inside.length ? inside.map(h => habitCard(h, g.strict)).join("") : '<div class="note">No habits here yet. Choose "' + esc(g.name) + '" below, then add one.</div>');
+  });
+  $("habitList").innerHTML = html;
+  if (!ids.includes(addTo)) addTo = 0;
+  $("addTo").innerHTML = S.groups.length ? [{ id: 0, name: "No title" }].concat(S.groups)
+    .map(g => '<button type="button" class="chip' + (addTo === g.id ? " on" : "") + '" data-addto="' + g.id + '">' + esc(g.name) + '</button>').join("") : "";
+}
+
+let weeksBack = 0, openDay = key(new Date());
+function renderWeek() {
+  $("totalPts").textContent = totalPoints();
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const start = addDays(today, -today.getDay() - 7 * weeksBack);
+  const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(start, i));
+  const label = d => d.toLocaleDateString(undefined, { weekday: "short" }) + " " + d.getDate();
+  const pts = days.map(d => d > today ? 0 : dayPoints(d));
+  const most = Math.max(S.habits.length * POINTS, ...pts, POINTS);
+  $("weekName").textContent = weeksBack === 0 ? "This week" : weeksBack === 1 ? "Last week" : weeksBack + " weeks ago";
+  $("weekRange").textContent = label(days[0]) + " to " + label(days[6]);
+  $("nextWeek").style.visibility = weeksBack > 0 ? "visible" : "hidden";
+  $("weekTotal").textContent = "Week total: " + pts.reduce((a, b) => a + b, 0) + " points";
+  $("weekDays").innerHTML = days.map((d, i) => {
+    const k = key(d), future = d > today, isToday = k === key(today);
+    let more = "";
+    if (openDay === k && !future) {
+      const did = S.habits.filter(h => h.done.includes(k));
+      more = '<div style="margin-top:8px">' + (did.length || S.past[k] ? "" : '<div class="note">Nothing ticked this day</div>') +
+        did.map(h => '<div>✓ ' + esc(h.name) + ' <span class="muted">+' + POINTS + '</span></div>').join("") +
+        (S.past[k] ? '<div class="note">+' + S.past[k] + ' from habits you deleted</div>' : "") + '</div>';
+    }
+    return '<div class="card day" data-day="' + k + '"><div class="row">' +
+      '<span class="lab ' + (isToday ? "gold" : "") + '" style="' + (isToday ? "font-weight:700" : "") + '">' + label(d) + '</span>' +
+      '<span class="bar"><b style="width:' + (pts[i] / most * 100) + '%"></b></span>' +
+      '<span class="pts ' + (pts[i] ? "gold" : "muted") + '">' + (future ? "-" : pts[i]) + '</span></div>' + more + '</div>';
+  }).join("");
+}
+
+function renderSleep() {
+  $("sleepOn").classList.toggle("on", S.sleep.on);
+  $("from").value = S.sleep.from; $("to").value = S.sleep.to;
+}
+
+// What each phone can do, said plainly.
+const getAndroid = '<a class="btn" href="' + APK_URL + '" style="width:100%;margin-top:10px">Download the Android app</a>' +
+  '<ol><li>Open the downloaded file, habits.apk, and tap Install.</li><li>If the phone asks, allow your browser to install apps.</li>' +
+  '<li>Open Habits and press Allow on each line on the Sleep and Alarm tabs.</li></ol>';
+const addIphone = '<ol><li>Tap the Share button (the square with an arrow) at the bottom of Safari.</li>' +
+  '<li>Tap Add to Home Screen, then Add.</li><li>Open Habits from your Home Screen. It works offline.</li></ol>';
+function renderInstall() {
+  let html = "";
+  if (!STANDALONE && localStorage.getItem("installHidden") !== "1") {
+    if (IS_ANDROID) html = '<b>Get the full Android app</b><div class="note">The app adds the wake-up alarm with a natural voice and the sleep screen over every app. Your habits here stay in this browser.</div>' + getAndroid;
+    else if (IS_IOS) html = '<b>Add Habits to your Home Screen</b><div class="note">Then it opens like an app.</div>' + addIphone;
+    else html = '<b>Open this page on your phone to install Habits</b><div class="note">Android: download the app. iPhone: in Safari, tap Share, then Add to Home Screen.</div>';
+    html = '<div class="install">' + html + '<button class="link" id="hideInstall" type="button">Not now</button></div>';
+  }
+  $("install").innerHTML = html;
+  $("sleepHelp").innerHTML = IS_ANDROID
+    ? '<div class="install"><b>Cover every app at night</b><div class="note">A web page can only show the sleep screen while it is open. The Android app covers the whole phone between these times.</div>' + getAndroid + '</div>'
+    : '<p class="note">An iPhone does not let any web app cover other apps. For the full lock, also use iPhone Settings, Screen Time, Downtime, with the same times.</p>';
+  $("alarmHelp").innerHTML = IS_ANDROID
+    ? '<div class="install"><b>Alarm with a natural voice</b><div class="note">The Android app rings at your time, even when the phone is locked: your wake-up sound, then a natural voice saying "Good morning, your name. It\'s time to wake up", then three other sounds every 5 minutes until you press Stop.</div>' + getAndroid + '</div>'
+    : '<p class="note">An iPhone does not let any web app ring an alarm when it is closed. Set your wake-up alarm in the iPhone Clock app:</p>' +
+      '<div class="card"><ol style="margin:0;padding-left:20px;line-height:1.6"><li>Open Clock, then Alarms.</li><li>Tap +, choose the time, set Repeat to every day.</li><li>Tap Sound to choose a calm tone, then Save.</li></ol></div>' +
+      '<p class="note">Your habits, score, week and the sleep screen all work here, the same as on Android.</p>';
+}
+
+function render() { renderHabits(); renderWeek(); renderSleep(); }
+
+function openSheet(html) { $("sheetBody").innerHTML = html; $("sheet").classList.remove("hide"); }
+function closeSheet() { $("sheet").classList.add("hide"); }
+
+document.addEventListener("click", e => {
+  if (e.target === $("sheet")) { closeSheet(); return; }
+  if (e.target.id === "hideInstall") { localStorage.setItem("installHidden", "1"); renderInstall(); return; }
+  const t = e.target.closest("[data-tick],[data-del],[data-day],[data-tab],[data-move],[data-moveto],[data-delgroup],[data-addto],[data-suggest]");
+  if (!t) return;
+  const d = t.dataset;
+  if (d.tick) {
+    const h = S.habits.find(x => x.id == d.tick), k = key(new Date());
+    h.done = h.done.includes(k) ? h.done.filter(x => x !== k) : h.done.concat(k);
+  } else if (d.del) {
+    const h = S.habits.find(x => x.id == d.del);
+    if (!confirm("Delete " + h.name + "? Points you already earned with it stay in your score.")) return;
+    h.done.forEach(x => { S.past[x] = (S.past[x] || 0) + POINTS; });
+    S.habits = S.habits.filter(x => x !== h);
+  } else if (d.move) {
+    const h = S.habits.find(x => x.id == d.move);
+    const cur = group(h.group) ? h.group : 0;
+    openSheet('<div style="font-weight:700;font-size:18px;margin-bottom:6px">Put "' + esc(h.name) + '" under</div>' +
+      [{ id: 0, name: "No title" }].concat(S.groups).map(g =>
+        '<button class="opt" data-moveto="' + g.id + '" data-habit="' + h.id + '"><span class="dot' + (cur === g.id ? " on" : "") + '"></span>' + esc(g.name) + '</button>').join("") +
+      (S.groups.length ? "" : '<div class="note">Add a title first with + Add a title.</div>') +
+      '<button class="ghost" style="width:100%;margin-top:10px;padding:12px" onclick="closeSheet()">Close</button>');
+    return;
+  } else if (d.moveto !== undefined) {
+    const h = S.habits.find(x => x.id == d.habit);
+    if (h) h.group = Number(d.moveto);
+    closeSheet();
+  } else if (d.delgroup) {
+    const g = group(Number(d.delgroup));
+    if (!confirm("Delete the title " + g.name + "? Its habits stay, without a title.")) return;
+    S.habits.forEach(h => { if (h.group === g.id) h.group = 0; });
+    S.groups = S.groups.filter(x => x !== g);
+  } else if (d.addto !== undefined) {
+    addTo = Number(d.addto);
+  } else if (d.suggest) {
+    $("titleName").value = d.suggest;
+    $("titleStrict").classList.toggle("on", isStrictTitle(d.suggest));
+    return;
+  } else if (d.day) {
+    openDay = openDay === d.day ? null : d.day;
+  } else if (d.tab) {
+    document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b === t));
+    ["habits", "week", "sleep", "alarm"].forEach(n => $("tab-" + n).classList.toggle("hide", n !== d.tab));
+    window.scrollTo(0, 0);
+  }
+  save(); render();
+});
+
+$("addForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = $("newHabit").value.trim();
+  if (!name) return;
+  S.habits.push({ id: S.nextId++, name, created: key(new Date()), done: [], group: addTo });
+  $("newHabit").value = ""; save(); render();
+});
+$("openTitle").onclick = () => { $("titleForm").classList.remove("hide"); $("openTitle").classList.add("hide"); $("titleName").focus(); };
+$("cancelTitle").onclick = () => { $("titleForm").classList.add("hide"); $("openTitle").classList.remove("hide"); };
+$("titleStrict").onclick = () => $("titleStrict").classList.toggle("on");
+$("titleName").oninput = () => { if (isStrictTitle($("titleName").value)) $("titleStrict").classList.add("on"); };
+$("titleForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = $("titleName").value.trim();
+  if (!name) return;
+  const g = { id: S.nextId++, name, strict: $("titleStrict").classList.contains("on") };
+  S.groups.push(g); addTo = g.id;
+  $("titleName").value = ""; $("titleStrict").classList.remove("on");
+  $("titleForm").classList.add("hide"); $("openTitle").classList.remove("hide");
+  save(); render();
+});
+$("prevWeek").onclick = () => { weeksBack++; renderWeek(); };
+$("nextWeek").onclick = () => { if (weeksBack > 0) weeksBack--; renderWeek(); };
+$("sleepOn").onclick = () => { S.sleep.on = !S.sleep.on; save(); renderSleep(); checkSleep(); };
+$("from").onchange = e => { S.sleep.from = e.target.value || "01:00"; save(); checkSleep(); };
+$("to").onchange = e => { S.sleep.to = e.target.value || "05:00"; save(); checkSleep(); };
+
+// Sleep screen: shows while the app is open inside sleep time, with a new brain fact each time, and comes back
+// 5 minutes after it is closed.
+const mins = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+let hiddenUntil = 0, lastFactAt = 0;
+function showCover() {
+  $("coverTime").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const already = $("cover").classList.contains("show");
+  if (!already || Date.now() - lastFactAt >= 5 * 60000) {
+    const f = nextSleepFact();
+    $("coverTitle").textContent = f ? f.t : "Put the phone down";
+    $("coverBody").textContent = f ? f.b : "Rest now. Your brain does its most important work while you sleep.";
+    lastFactAt = Date.now();
+  }
+  $("cover").classList.add("show");
+}
+function checkSleep() {
+  const now = new Date(), n = now.getHours() * 60 + now.getMinutes(), a = mins(S.sleep.from), b = mins(S.sleep.to);
+  const inside = a <= b ? n >= a && n < b : n >= a || n < b;
+  if (S.sleep.on && inside && Date.now() >= hiddenUntil) showCover();
+  if (!inside && !$("cover").dataset.preview) $("cover").classList.remove("show");
+}
+$("closeCover").onclick = () => { $("cover").classList.remove("show"); delete $("cover").dataset.preview; hiddenUntil = Date.now() + 5 * 60000; };
+$("preview").onclick = () => { $("cover").dataset.preview = "1"; $("cover").classList.remove("show"); showCover(); };
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { render(); checkSleep(); } });
+setInterval(checkSleep, 20000);
+
+// Share: the phone's own share sheet (WhatsApp, AirDrop, Messages ...) with the one link for iPhone and Android.
+$("share").onclick = async () => {
+  const url = location.href.split("#")[0].split("?")[0];
+  const data = { title: "Habits", text: "Habits: daily habits, a sleep reminder and a wake-up alarm. Free, no account. Open this on your phone to install it:", url };
+  try { if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(url); alert("Link copied. Paste it in WhatsApp."); } } catch (e) {}
+};
+
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+renderInstall(); render(); checkSleep();
+</script>
+</body>
+</html>
