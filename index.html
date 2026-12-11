@@ -159,10 +159,10 @@
 <div id="cover" role="dialog" aria-label="Time to sleep">
   <div class="moon">☾</div>
   <div class="time" id="coverTime"></div>
-  <div class="msg">It's time for you to sleep</div>
+  <div class="msg" id="coverMsg">It's time for you to sleep</div>
   <div class="ft" id="coverTitle"></div>
   <div class="fb" id="coverBody"></div>
-  <p class="note">Breathe in as the sound rises, out as it falls.<br>This comes back every minute while the app is open.</p>
+  <p class="note">Breathe in as the sound rises, out as it falls.<br>This comes back every minute while the app is open.<br>After 6 times it gets loud.</p>
   <button class="ghost" id="closeCover" style="margin-top:24px;padding:12px 40px;font-size:18px">Close</button>
 </div>
 
@@ -437,14 +437,43 @@ let hiddenUntil = 0, lastFactAt = 0;
 function showCover() {
   $("coverTime").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   const already = $("cover").classList.contains("show");
-  if (!already || Date.now() - lastFactAt >= 60000) {
+  if (!loudAudio && (!already || Date.now() - lastFactAt >= 60000)) {
     const f = nextSleepFact();
     $("coverTitle").textContent = f ? f.t : "Put the phone down";
     $("coverBody").textContent = f ? f.b : "Rest now. Your brain does its most important work while you sleep.";
     lastFactAt = Date.now();
   }
   $("cover").classList.add("show");
-  startSleepSound();
+  if (tries > GENTLE) goLoud(); else startSleepSound();
+}
+
+// After 6 gentle tries while the phone stays in use: a firm loud voice, a siren and vibration (where the phone
+// allows it), until the app is put away or closed.
+const GENTLE = 6;
+let tries = 0, lastTry = 0, loudAudio = null, sirenOsc = null, buzzTimer = null;
+function goLoud() {
+  if (loudAudio) return;
+  stopSleepSound();
+  $("coverMsg").textContent = "Switch off your screen now"; $("coverMsg").style.color = "var(--red)";
+  $("coverTitle").textContent = "You have had " + GENTLE + " calm reminders";
+  $("coverBody").textContent = "Put the phone down and turn the screen off. The sound stops when the screen is off.";
+  loudAudio = new Audio("go-sleep.wav"); loudAudio.loop = true; loudAudio.volume = 1; loudAudio.play().catch(() => {});
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const g = audioCtx.createGain(); g.gain.value = 0.12;
+    sirenOsc = audioCtx.createOscillator(); sirenOsc.type = "square";
+    const t = audioCtx.currentTime;
+    for (let k = 0; k < 2000; k++) sirenOsc.frequency.setValueAtTime(k % 2 ? 900 : 1400, t + k * 0.22);
+    sirenOsc.connect(g); g.connect(audioCtx.destination); sirenOsc.start();
+  } catch (e) {}
+  if (navigator.vibrate) { navigator.vibrate([900, 200, 300]); buzzTimer = setInterval(() => navigator.vibrate([900, 200, 300]), 1500); }
+}
+function stopLoud() {
+  if (loudAudio) { loudAudio.pause(); loudAudio = null; }
+  if (sirenOsc) { try { sirenOsc.stop(); } catch (e) {} sirenOsc = null; }
+  if (buzzTimer) { clearInterval(buzzTimer); buzzTimer = null; if (navigator.vibrate) navigator.vibrate(0); }
+  $("coverMsg").textContent = "It's time for you to sleep"; $("coverMsg").style.color = "";
 }
 // The soft breathing sound, the same as the Android app's: pink noise swelling for 4 seconds and fading for 6.
 let audioCtx = null, sleepSrc = null;
@@ -470,17 +499,27 @@ function startSleepSound() {
 }
 function stopSleepSound() { if (sleepSrc) { try { sleepSrc.stop(); } catch (e) {} sleepSrc = null; } }
 // Phones only allow sound after a tap: a tap on the sleep screen starts it if it could not start by itself.
-$("cover").addEventListener("pointerdown", e => { if (e.target.id !== "closeCover") startSleepSound(); });
+$("cover").addEventListener("pointerdown", e => {
+  if (e.target.id === "closeCover") return;
+  if (loudAudio) loudAudio.play().catch(() => {}); else startSleepSound();
+});
 
 function checkSleep() {
   const now = new Date(), n = now.getHours() * 60 + now.getMinutes(), a = mins(S.sleep.from), b = mins(S.sleep.to);
   const inside = a <= b ? n >= a && n < b : n >= a || n < b;
-  if (S.sleep.on && inside && Date.now() >= hiddenUntil) showCover();
-  if (!inside && !$("cover").dataset.preview) { $("cover").classList.remove("show"); stopSleepSound(); }
+  if (S.sleep.on && inside && Date.now() >= hiddenUntil) {
+    // One try a minute at most, however often this runs.
+    if (Date.now() - lastTry > 50000) { tries++; lastTry = Date.now(); }
+    showCover();
+  }
+  if (!inside && !$("cover").dataset.preview) { $("cover").classList.remove("show"); stopSleepSound(); stopLoud(); }
 }
-$("closeCover").onclick = () => { stopSleepSound(); $("cover").classList.remove("show"); delete $("cover").dataset.preview; hiddenUntil = Date.now() + 60000; };
+$("closeCover").onclick = () => { stopSleepSound(); stopLoud(); $("cover").classList.remove("show"); delete $("cover").dataset.preview; hiddenUntil = Date.now() + 60000; };
 $("preview").onclick = () => { $("cover").dataset.preview = "1"; $("cover").classList.remove("show"); showCover(); };
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { render(); checkSleep(); } });
+// Put away or screen off: quiet, and the gentle tries start again.
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { tries = 0; stopSleepSound(); stopLoud(); } else { render(); checkSleep(); }
+});
 setInterval(checkSleep, 20000);
 
 // Share: the phone's own share sheet (WhatsApp, AirDrop, Messages ...) with the one link for iPhone and Android.
