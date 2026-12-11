@@ -162,7 +162,7 @@
   <div class="msg" id="coverMsg">It's time for you to sleep</div>
   <div class="ft" id="coverTitle"></div>
   <div class="fb" id="coverBody"></div>
-  <p class="note">Breathe in as the sound rises, out as it falls.<br>This comes back every minute while the app is open.<br>After 6 times it gets loud.</p>
+  <p class="note">Breathe in as the sound rises, out as it falls.<br>This comes back every minute while the app is open.<br>After 4 times it gets loud.</p>
   <button class="ghost" id="closeCover" style="margin-top:24px;padding:12px 40px;font-size:18px">Close</button>
 </div>
 
@@ -447,9 +447,9 @@ function showCover() {
   if (tries > GENTLE) goLoud(); else startSleepSound();
 }
 
-// After 6 gentle tries while the phone stays in use: a firm loud voice, a siren and vibration (where the phone
+// After 4 gentle tries while the phone stays in use: a firm loud voice, a siren and vibration (where the phone
 // allows it), until the app is put away or closed.
-const GENTLE = 6;
+const GENTLE = 4;
 let tries = 0, lastTry = 0, loudAudio = null, sirenOsc = null, buzzTimer = null;
 function goLoud() {
   if (loudAudio) return;
