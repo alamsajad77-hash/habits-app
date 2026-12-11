@@ -94,7 +94,7 @@
     <div class="row" style="margin:8px 0"><span class="grow" id="doneLine" style="font-size:17px"></span><button class="btn" id="openAdd" type="button">+ Add habit</button></div>
     <div class="card row">
       <div class="grow"><div class="muted">Today's score</div><div class="note" style="font-size:12px;margin:0">Starts again at midnight</div></div>
-      <span class="big" id="todayPts">0</span><span>&nbsp;points</span>
+      <span class="big" id="todayPts">0</span><span id="todayWord">&nbsp;points</span>
     </div>
     <div id="alerts"></div>
     <div id="habitList"></div>
@@ -126,7 +126,7 @@
     <h1>Week</h1>
     <div class="card row">
       <div class="grow"><div class="muted">Total score</div><div class="note" style="font-size:12px;margin:0">Every point you have earned</div></div>
-      <span class="big" id="totalPts">0</span><span>&nbsp;points</span>
+      <span class="big" id="totalPts">0</span><span id="totalWord">&nbsp;points</span>
     </div>
     <div class="row" style="margin:12px 0">
       <button class="x gold" id="prevWeek" style="font-size:32px" aria-label="Last week">‹</button>
@@ -210,6 +210,7 @@ let S = load();
 const save = () => { try { localStorage.setItem("habits", JSON.stringify(S)); } catch (e) {} };
 save();
 
+const pointWord = n => n === 1 ? "point" : "points";
 const dayPoints = d => { const k = key(d); return S.habits.filter(h => h.done.includes(k)).length * POINTS + (S.past[k] || 0); };
 const totalPoints = () => S.habits.reduce((a, h) => a + h.done.length, 0) * POINTS + Object.values(S.past).reduce((a, b) => a + b, 0);
 const streak = h => { let d = new Date(); if (!h.done.includes(key(d))) d = addDays(d, -1); let n = 0; while (h.done.includes(key(d))) { n++; d = addDays(d, -1); } return n; };
@@ -267,6 +268,7 @@ function renderHabits() {
   const today = key(new Date());
   $("doneLine").textContent = "Today: " + S.habits.filter(h => h.done.includes(today)).length + " of " + S.habits.length + " done";
   $("todayPts").textContent = dayPoints(new Date());
+  $("todayWord").textContent = "\u00a0" + pointWord(dayPoints(new Date()));
   $("alerts").innerHTML = S.habits.filter(h => isStrict(h) && missedDays(h) >= WARN).map(h => {
     const f = habitFact(h);
     return '<div class="alert"><div class="row">' + SIGN.replace('width="24" height="24"', 'width="34" height="34"') +
@@ -292,6 +294,7 @@ function renderHabits() {
 let weeksBack = 0, openDay = key(new Date());
 function renderWeek() {
   $("totalPts").textContent = totalPoints();
+  $("totalWord").textContent = "\u00a0" + pointWord(totalPoints());
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const start = addDays(today, -today.getDay() - 7 * weeksBack);
   const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(start, i));
@@ -301,7 +304,8 @@ function renderWeek() {
   $("weekName").textContent = weeksBack === 0 ? "This week" : weeksBack === 1 ? "Last week" : weeksBack + " weeks ago";
   $("weekRange").textContent = label(days[0]) + " to " + label(days[6]);
   $("nextWeek").style.visibility = weeksBack > 0 ? "visible" : "hidden";
-  $("weekTotal").textContent = "Week total: " + pts.reduce((a, b) => a + b, 0) + " points";
+  const wk = pts.reduce((a, b) => a + b, 0);
+  $("weekTotal").textContent = "Week total: " + wk + " " + pointWord(wk);
   $("weekDays").innerHTML = days.map((d, i) => {
     const k = key(d), future = d > today, isToday = k === key(today);
     let more = "";
